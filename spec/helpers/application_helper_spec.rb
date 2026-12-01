@@ -129,4 +129,28 @@ describe ApplicationHelper do
       end
     end
   end
+
+  describe "links_to_export" do
+    let(:user) { instance_double(User, authentication_token: "token") }
+
+    before do
+      allow(helper).to receive(:current_user).and_return(user)
+      helper.request.path_info = "/tasks"
+      helper.request.path_parameters = { controller: "tasks", action: "index" }
+    end
+
+    def params_with_q(value)
+      ActionController::Parameters.new(q: value, id: nil, query: nil, view: nil)
+    end
+
+    it "keeps the ransack filter in the export links" do
+      allow(helper).to receive(:params).and_return(params_with_q(ActionController::Parameters.new(name_cont: "x")))
+      expect(helper.links_to_export).to include("q%5Bname_cont%5D=x")
+    end
+
+    it "accepts a plain string q" do
+      allow(helper).to receive(:params).and_return(params_with_q("zzz"))
+      expect { helper.links_to_export }.not_to raise_error
+    end
+  end
 end
