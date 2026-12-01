@@ -400,7 +400,7 @@ es:
   permissions_intro_public: Por defecto todos los usuarios pueden acceder a el/la %{value}. Puedes cambiar los permisos después.
   permissions_intro_shared: Por defecto solo los usuarios seleccionados tendran acceso a el/la
     the %{value}. Puede cambiar los permisos después.
-  referred_by: Referenciado por
+  referred_by: Referido por
   referred_by_small: referenciado por
   save_contact: Guardar Contacto
   twitter: Twitter
@@ -445,8 +445,8 @@ es:
   reject: Rechazar
   reject_lead_confirm: ¿Estás seguro de que quieres rechazar esta iniciativa?
   save_lead: Guardar Iniciativa
-  source: Origes
-  status: Estados
+  source: Origen
+  status: Estado
   total_leads: Iniciativas Totales
   show_status_info_small: Mostrar la información de estado de esta iniciativa.
   show_contact_info_small: Mostrar la información de contacto de esta iniciativa.
@@ -613,7 +613,7 @@ es:
   select_opportunity: Selecciona una Oportunidad
   search_assets: Buscar %{value}
   time_ago: ! 'hace %{value}'
-  background_info: Segundo Plano
+  background_info: Información relevante
   address: Dirección
   street1: Calle 1
   street2: Calle 2
