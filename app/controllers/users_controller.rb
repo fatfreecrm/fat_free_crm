@@ -116,9 +116,9 @@ class UsersController < ApplicationController
     respond_to do |format|
       format.json do
         results = @users.map do |a|
-          helpers.j(a.full_name + " (@" + a.username + ")")
+          { id: a.id, text: helpers.j(a.full_name + " (@" + a.username + ")") }
         end
-        render json: results
+        render json: { results: results }
       end
     end
   end
