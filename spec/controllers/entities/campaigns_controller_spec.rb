@@ -642,4 +642,27 @@ describe CampaignsController do
       expect(session[:campaigns_current_page]).to eq(1)
     end
   end
+
+  # The per-page links partial calls params[:q].permit! and links_to_export hands params[:q]
+  # to url_for. Depending on whether q arrives as a String or as Parameters, one of the two
+  # raises and the whole index returns 500 - so render the real index for both shapes.
+  describe "responding to GET index with a q filter" do
+    render_views
+
+    before(:each) do
+      get_data_for_sidebar
+    end
+
+    it "renders the index when q is a plain string" do
+      get :index, params: { q: "zzzz" }
+      expect(response).to be_successful
+    end
+
+    it "keeps the ransack filter when q is a hash" do
+      create(:campaign, name: "Bono", user: current_user)
+      get :index, params: { q: { name_cont: "Bono" } }
+      expect(response).to be_successful
+      expect(response.body).to include("q%5Bname_cont%5D=Bono")
+    end
+  end
 end
