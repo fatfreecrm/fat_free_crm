@@ -369,4 +369,23 @@ describe UsersController do
       expect(response).to render_template("users/opportunities_overview")
     end
   end
+
+  # GET /users/auto_complete/query                                         AJAX
+  #----------------------------------------------------------------------------
+  # Users are only readable by admins, so the picker only ever returns rows for an admin.
+  describe "GET auto_complete" do
+    before(:each) do
+      login_admin
+    end
+
+    it "returns identifiers so the advanced search can build a condition" do
+      user = create(:user, first_name: "Hello", last_name: "World", username: "hworld")
+
+      get :auto_complete, params: { term: "Hello" }, format: :json
+      result = response.parsed_body["results"].first
+
+      expect(result["id"]).to eq(user.id)
+      expect(result["text"]).to include("@hworld")
+    end
+  end
 end
