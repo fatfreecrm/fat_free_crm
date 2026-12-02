@@ -86,6 +86,7 @@ Style/SymbolArray:
 RSpec/DescribeClass:
   Exclude:
     - 'spec/views/**/*_spec.rb'
+    - 'spec/initializers/**/*_spec.rb'
     - 'spec/lib/errors_spec.rb'
     - 'spec/features/**/*'
 
