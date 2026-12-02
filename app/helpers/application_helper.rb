@@ -423,7 +423,7 @@ module ApplicationHelper
     url_params = { action: action }
     url_params[:id] = params[:id] unless params[:id].blank?
     url_params[:query] = params[:query] unless params[:query].blank?
-    url_params[:q] = params[:q] unless params[:q].blank?
+    url_params[:q] = params[:q].respond_to?(:to_unsafe_h) ? params[:q].to_unsafe_h : params[:q] unless params[:q].blank?
     url_params[:view] = @view unless @view.blank? # tasks
     url_params[:id] = params[:id] unless params[:id].blank?
 
