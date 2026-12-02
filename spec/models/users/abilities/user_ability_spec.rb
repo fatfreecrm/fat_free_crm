@@ -67,4 +67,19 @@ describe User do
       is_expected.to be_able_to(:create, User)
     end
   end
+
+  context "when a permission grants access to a single record, I" do
+    let(:user) { create :user }
+    let(:lead) { create :lead }
+
+    before do
+      create(:permission, user: user, asset: lead)
+    end
+
+    it { is_expected.to be_able_to(:update, lead) }
+
+    it "does not assign that record's id to a new one" do
+      expect(ability.attributes_for(:create, Lead)).not_to have_key(:id)
+    end
+  end
 end

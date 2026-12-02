@@ -63,4 +63,10 @@ class Ability
   end
 
   ActiveSupport.run_load_hooks(:fat_free_crm_ability, self)
+
+  # An `id:` condition scopes records that already exist; it must never become an attribute
+  # of a new one.
+  def attributes_for(action, subject)
+    super.except(:id)
+  end
 end
