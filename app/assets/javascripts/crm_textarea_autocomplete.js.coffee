@@ -18,11 +18,11 @@
             # Only autocomplete if search term starts with '@'
             return []  unless text.indexOf("@") is 0
             $.ajax
-              url: "/users/auto_complete"
+              url: "/users/auto_complete.json"
               data:
                 term: text.replace("@", "")
               success: (response) ->
-                cb response, text.replace("@", "")
+                cb (user.text for user in response.results), text.replace("@", "")
 
           selected: (text, data) ->
             username_regEx = new RegExp("\\((@[^)]+)\\)")
