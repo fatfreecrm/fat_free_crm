@@ -171,6 +171,35 @@ describe CampaignsController do
       end
     end
 
+    describe "with lead exports" do
+      before(:each) do
+        @campaign = create(:campaign, id: 42, user: current_user)
+        @accessible_lead = create(:lead, campaign: @campaign, user: current_user, email: "accessible-lead@example.com")
+        create(:lead, campaign: @campaign, user: create(:user), access: "Private", email: "protected-lead@example.com")
+      end
+
+      it "should not include inaccessible leads in the CSV export" do
+        get :show, params: { id: 42, format: :csv }
+        expect(response.body).to include("accessible-lead@example.com")
+        expect(response.body).not_to include("protected-lead@example.com")
+      end
+
+      it "should not include inaccessible leads in the XLS export" do
+        get :show, params: { id: 42, format: :xls }
+        expect(assigns[:leads]).to eq([@accessible_lead])
+      end
+
+      it "should not include inaccessible leads in the RSS export" do
+        get :show, params: { id: 42, format: :rss }
+        expect(assigns[:assets]).to eq([@accessible_lead])
+      end
+
+      it "should not include inaccessible leads in the ATOM export" do
+        get :show, params: { id: 42, format: :atom }
+        expect(assigns[:assets]).to eq([@accessible_lead])
+      end
+    end
+
     describe "campaign got deleted or otherwise unavailable" do
       it "should redirect to campaign index if the campaign got deleted" do
         @campaign = create(:campaign, user: current_user)
@@ -504,7 +533,7 @@ describe CampaignsController do
     describe "tasks" do
       before do
         @model = create(:campaign)
-        @attachment = create(:task, asset: nil)
+        @attachment = create(:task, asset: nil, user: current_user)
       end
       it_should_behave_like("attach")
     end
@@ -533,7 +562,7 @@ describe CampaignsController do
     describe "tasks" do
       before do
         @model = create(:campaign)
-        @attachment = create(:task, asset: nil)
+        @attachment = create(:task, asset: nil, user: current_user)
       end
       it_should_behave_like("attach")
     end
@@ -562,7 +591,7 @@ describe CampaignsController do
     describe "tasks" do
       before do
         @model = create(:campaign)
-        @attachment = create(:task, asset: @model)
+        @attachment = create(:task, asset: @model, user: current_user)
       end
       it_should_behave_like("discard")
     end
@@ -583,6 +612,42 @@ describe CampaignsController do
         @model.opportunities << @attachment
       end
       it_should_behave_like("discard")
+    end
+  end
+
+  # GET /campaigns/1/leads                                                  AJAX
+  #----------------------------------------------------------------------------
+  describe "responding to GET leads" do
+    render_views
+
+    before(:each) do
+      @campaign = create(:campaign, user: current_user)
+      create(:lead, campaign: @campaign, user: current_user, first_name: "AccessibleCampaignLead")
+      create(:lead, campaign: @campaign, user: create(:user), access: "Private", first_name: "InaccessibleCampaignLead")
+    end
+
+    it "should only render leads accessible to the current user" do
+      get :leads, params: { id: @campaign.id }, xhr: true
+      expect(response.body).to include("AccessibleCampaignLead")
+      expect(response.body).not_to include("InaccessibleCampaignLead")
+    end
+  end
+
+  # GET /campaigns/1/opportunities                                          AJAX
+  #----------------------------------------------------------------------------
+  describe "responding to GET opportunities" do
+    render_views
+
+    before(:each) do
+      @campaign = create(:campaign, user: current_user)
+      create(:opportunity, campaign: @campaign, user: current_user, name: "AccessibleCampaignOpportunity")
+      create(:opportunity, campaign: @campaign, user: create(:user), access: "Private", name: "InaccessibleCampaignOpportunity")
+    end
+
+    it "should only render opportunities accessible to the current user" do
+      get :opportunities, params: { id: @campaign.id }, xhr: true
+      expect(response.body).to include("AccessibleCampaignOpportunity")
+      expect(response.body).not_to include("InaccessibleCampaignOpportunity")
     end
   end
 

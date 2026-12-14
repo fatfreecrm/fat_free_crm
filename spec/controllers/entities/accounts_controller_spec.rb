@@ -206,6 +206,24 @@ describe AccountsController do
     end
   end
 
+  # GET /accounts/1
+  #----------------------------------------------------------------------------
+  describe "responding to GET show with tasks" do
+    render_views
+
+    before(:each) do
+      @account = create(:account, user: current_user)
+      create(:task, asset: @account, user: current_user, name: "AccessibleAccountTask")
+      create(:task, asset: @account, user: create(:user), name: "InaccessibleAccountTask")
+    end
+
+    it "should only render tasks accessible to the current user" do
+      get :show, params: { id: @account.id }
+      expect(response.body).to include("AccessibleAccountTask")
+      expect(response.body).not_to include("InaccessibleAccountTask")
+    end
+  end
+
   # GET /accounts/new
   # GET /accounts/new.xml                                                  AJAX
   #----------------------------------------------------------------------------
@@ -501,7 +519,7 @@ describe AccountsController do
     describe "tasks" do
       before do
         @model = create(:account)
-        @attachment = create(:task, asset: nil)
+        @attachment = create(:task, asset: nil, user: current_user)
       end
       it_should_behave_like("attach")
     end
@@ -522,7 +540,7 @@ describe AccountsController do
     describe "tasks" do
       before do
         @model = create(:account)
-        @attachment = create(:task, asset: @model)
+        @attachment = create(:task, asset: @model, user: current_user)
       end
       it_should_behave_like("discard")
     end
@@ -545,6 +563,24 @@ describe AccountsController do
       # 'super from singleton method that is defined to multiple classes is not supported;'
       # TODO: Uncomment this when it is fixed in 1.9.3
       # it_should_behave_like("discard")
+    end
+  end
+
+  # GET /accounts/1/contacts                                               AJAX
+  #----------------------------------------------------------------------------
+  describe "responding to GET contacts" do
+    render_views
+
+    before(:each) do
+      @account = create(:account, user: current_user)
+      create(:contact, account: @account, user: current_user, first_name: "AccessibleAccountContact")
+      create(:contact, account: @account, user: create(:user), access: "Private", first_name: "InaccessibleAccountContact")
+    end
+
+    it "should only render contacts accessible to the current user" do
+      get :contacts, params: { id: @account.id }, xhr: true
+      expect(response.body).to include("AccessibleAccountContact")
+      expect(response.body).not_to include("InaccessibleAccountContact")
     end
   end
 

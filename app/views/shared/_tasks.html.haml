@@ -1,5 +1,5 @@
 - asset ||= instance_variable_get("@" + controller.controller_name.singularize)
-- asset.tasks.each do |task|
+- asset.tasks.accessible_by(current_user.ability).each do |task|
   - if task.completed_at?
     = render "tasks/completed", completed: task, bucket: nil
   - elsif task.my?(current_user)

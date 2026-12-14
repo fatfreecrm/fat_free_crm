@@ -22,6 +22,7 @@ class EntitiesController < ApplicationController
   #----------------------------------------------------------------------------
   def attach
     @attachment = find_class(params[:assets]).find(params[:asset_id])
+    authorize! :manage, @attachment
     @attached = entity.attach!(@attachment)
     entity.reload
 
@@ -32,6 +33,7 @@ class EntitiesController < ApplicationController
   #----------------------------------------------------------------------------
   def discard
     @attachment = find_class(params[:attachment]).find(params[:attachment_id])
+    authorize! :manage, @attachment
     entity.discard!(@attachment)
     entity.reload
 
