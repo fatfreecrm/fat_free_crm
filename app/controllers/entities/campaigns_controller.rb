@@ -42,22 +42,22 @@ class CampaignsController < EntitiesController
       end
 
       format.xls do
-        @leads = @campaign.leads
+        @leads = @campaign.leads.my(current_user)
         render '/leads/index', layout: 'header'
       end
 
       format.csv do
-        render csv: @campaign.leads
+        render csv: @campaign.leads.my(current_user)
       end
 
       format.rss do
         @items  = "leads"
-        @assets = @campaign.leads
+        @assets = @campaign.leads.my(current_user)
       end
 
       format.atom do
         @items  = "leads"
-        @assets = @campaign.leads
+        @assets = @campaign.leads.my(current_user)
       end
     end
   end
