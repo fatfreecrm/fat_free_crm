@@ -25,6 +25,10 @@ module FatFreeCRM
           csv << columns.map do |column|
             if column == 'tags'
               item.tags.join(' ')
+            elsif item.respond_to?("#{column}_full_name")
+              # Associations such as user_id/assigned_to/completed_by are exported
+              # as the same readable name used by the XLS/ATOM exports.
+              item.send("#{column}_full_name")
             else
               item.send(column)
             end
