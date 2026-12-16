@@ -101,13 +101,13 @@ class Admin::FieldsController < Admin::ApplicationController
                Field.find(id).tap { |f| f.as = as }
              else
                field_group_id = field[:field_group_id]
-               klass = Field.lookup_class(as).safe_constantize
-               klass.new(field_group_id: field_group_id, as: as)
-      end
-
-    respond_with(@field) do |format|
-      format.html { render partial: 'admin/fields/subform' }
+               klass_name = Field.field_types.dig(as, :klass)
+               klass = klass_name.to_s.safe_constantize
+               klass&.new(field_group_id: field_group_id, as: as) ||
+                 Field.new(field_group_id: field_group_id, as: as)
     end
+
+    render partial: 'admin/fields/subform'
   end
 
   protected
