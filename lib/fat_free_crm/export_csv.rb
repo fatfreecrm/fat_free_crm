@@ -18,6 +18,14 @@ module FatFreeCRM
       # Infer column types from the first item in the array
       klass = items.first.class
       columns = klass.columns.map(&:name).reject { |column| column =~ /password|token/ }
+      if klass.respond_to?(:exportable_extra_columns)
+        extra_columns = klass.exportable_extra_columns
+        entries = extra_columns.is_a?(Hash) ? extra_columns : extra_columns.map { |column| [column, nil] }
+        entries.each do |column, anchor|
+          position = anchor && columns.index(anchor)
+          position ? columns.insert(position + 1, column) : columns << column
+        end
+      end
       columns << 'tags' if klass.taggable?
       CSV.generate do |csv|
         csv << columns.map { |column| klass.human_attribute_name(column) }
