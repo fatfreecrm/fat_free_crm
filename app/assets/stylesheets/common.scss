@@ -70,7 +70,10 @@ $sidebar_width: 210px;
     position: relative;
     top: -3px; }
   label {
-    font-size: 0.9em; } }
+    font-size: 0.9em; }
+  .weighted_amount {
+    color: #666666;
+    margin-right: 6px; } }
 
 // Main area (page and form).
 //------------------------------------------------------------------------------
