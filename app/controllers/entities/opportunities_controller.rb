@@ -160,6 +160,8 @@ class OpportunitiesController < EntitiesController
   private
 
   def order_by_attributes(scope, order)
+    # The "weighted amount" option keeps its stored key, but sorts by the value the list shows.
+    order = Arel.sql("#{Opportunity::WEIGHTED_AMOUNT_SQL} DESC") if order == Opportunity.sort_by_map["amount*probability"]
     scope.weighted_sort.order(order)
   end
 
