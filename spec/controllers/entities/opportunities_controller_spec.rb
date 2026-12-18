@@ -141,6 +141,38 @@ describe OpportunitiesController do
       end
     end
 
+    describe "weighted pipeline in the sidebar" do
+      it "should total (amount - discount) * probability by stage and for open opportunities" do
+        # (1000 - 100) * 50% = 450 each, two identical rows must both count.
+        create(:opportunity, user: current_user, stage: "proposal", amount: 1000, discount: 100, probability: 50)
+        create(:opportunity, user: current_user, stage: "proposal", amount: 1000, discount: 100, probability: 50)
+        create(:opportunity, user: current_user, stage: "analysis", amount: 200, discount: nil, probability: 25)
+        create(:opportunity, user: current_user, stage: nil, amount: 100, discount: 0, probability: 10)
+        create(:opportunity, user: current_user, stage: "won", amount: 5000, discount: 0, probability: 100)
+        create(:opportunity, user: current_user, stage: "lost", amount: 3000, discount: 0, probability: 10)
+
+        get :index
+        weighted = assigns[:opportunity_stage_weighted]
+        expect(weighted[:proposal]).to eq(900)
+        expect(weighted[:analysis]).to eq(50)
+        expect(weighted[:other]).to eq(10)
+        expect(weighted[:won]).to eq(5000)
+        expect(weighted[:lost]).to eq(300)
+        expect(weighted[:negotiation]).to eq(0)
+        expect(weighted[:open]).to eq(960)
+      end
+
+      it "should only count opportunities the user can see" do
+        create(:opportunity, user: current_user, stage: "proposal", amount: 1000, discount: 100, probability: 50)
+        create(:opportunity, user: create(:user), access: "Private", stage: "proposal", amount: 9000, discount: 0, probability: 90)
+        create(:opportunity, user: create(:user), access: "Shared", permissions: [Permission.new(user: current_user)],
+                             stage: "proposal", amount: 400, discount: 0, probability: 50)
+
+        get :index
+        expect(assigns[:opportunity_stage_weighted][:proposal]).to eq(650)
+        expect(assigns[:opportunity_stage_weighted][:open]).to eq(650)
+      end
+    end
   end
 
   # GET /opportunities/1
