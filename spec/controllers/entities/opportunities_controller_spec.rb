@@ -64,6 +64,17 @@ describe OpportunitiesController do
       expect(session[:opportunities_current_query]).to eq("second")
     end
 
+    it "should sort by the weighted amount that is displayed, discount included" do
+      current_user.pref[:opportunities_sort_by] = Opportunity.sort_by_map["amount*probability"]
+      # Weighted amount is (amount - discount) * probability: a = 200, b = 250, c = 0.
+      a = create(:opportunity, user: current_user, amount: 1000, discount: 600, probability: 50)
+      b = create(:opportunity, user: current_user, amount: 500, discount: nil, probability: 50)
+      c = create(:opportunity, user: current_user, amount: nil, discount: nil, probability: nil)
+
+      get :index
+      expect(assigns[:opportunities].map(&:id)).to eq([b.id, a.id, c.id])
+    end
+
     describe "AJAX pagination" do
       it "should pick up page number from params" do
         @opportunities = [create(:opportunity, user: current_user)]
@@ -129,6 +140,7 @@ describe OpportunitiesController do
         expect(response.body).to eq("generated XML")
       end
     end
+
   end
 
   # GET /opportunities/1
