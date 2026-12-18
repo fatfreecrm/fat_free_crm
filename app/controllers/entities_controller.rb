@@ -145,11 +145,10 @@ class EntitiesController < ApplicationController
 
     scope = entities.merge(ransack_search.result(distinct: true))
 
-    # Get filter from session, unless running an advanced search
-    unless advanced_search
-      filter = session[:"#{controller_name}_filter"].to_s.split(',')
-      scope = scope.state(filter) if filter.present?
-    end
+    # Apply the sidebar status filter on both basic and advanced searches so
+    # checked filters stay in effect when switching between the search tabs.
+    filter = session[:"#{controller_name}_filter"].to_s.split(',')
+    scope = scope.state(filter) if filter.present?
 
     scope = scope.text_search(query) if query.present?
     scope = scope.tagged_with(tags, on: :tags) if tags.present?
