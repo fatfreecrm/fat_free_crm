@@ -215,6 +215,16 @@ class OpportunitiesController < EntitiesController
         @opportunity_stage_total[:other] -= total
       end
       @opportunity_stage_total[:other] += @opportunity_stage_total[:all]
+
+      # Weighted pipeline per stage, plus the total for open (not won or lost) opportunities.
+      visible = Opportunity.my(current_user)
+      weighted = Arel.sql(Opportunity::WEIGHTED_AMOUNT_SQL)
+      @opportunity_stage_weighted = HashWithIndifferentAccess[open: visible.pipeline.sum(weighted).to_f / 100, other: 0]
+      stages.each { |key| @opportunity_stage_weighted[key] = 0 }
+      visible.group(:stage).sum(weighted).each do |stage, total|
+        key = stages.map(&:to_s).include?(stage) ? stage : :other
+        @opportunity_stage_weighted[key] += total.to_f / 100
+      end
     end
   end
 
