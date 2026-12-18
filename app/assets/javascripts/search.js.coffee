@@ -124,6 +124,27 @@
     safe_select2.defaults = plugin.defaults
     $.fn.select2 = safe_select2
 
+  # ransack_ui rebuilds the predicate <select> when an attribute is chosen, but
+  # leaves it unselected when there was no previous predicate value. On select2
+  # v4 that renders as a blank dropdown, and submitting the form without a
+  # predicate silently drops the condition (ransack ignores it). Select the
+  # first supported predicate so the chosen field is actually filtered.
+  ensure_default_predicate = ->
+    return unless $.ransack?.ransack_search_form?
+    widget = $.ransack.ransack_search_form.prototype
+    attribute_changed = widget.attribute_changed
+    widget.attribute_changed = (e, initialize = false) ->
+      result = attribute_changed.call(this, e, initialize)
+      target = $(e.currentTarget)
+      base_id = target.attr('id').slice(0, -8)
+      predicate_select = @element.find("select##{base_id}p")
+      unless predicate_select.val()
+        first_option = predicate_select.find('option').first()
+        if first_option.length
+          predicate_select.val(first_option.val())
+          predicate_select.trigger('change')
+      result
+
   ransack_select2_v4 = ->
     return unless $.ransack?.ransack_search_form?
     widget = $.ransack.ransack_search_form.prototype
@@ -236,6 +257,7 @@
   allow_data_array_first()
   delegate_ajax_to_input_compat()
   ransack_select2_v4()
+  ensure_default_predicate()
   make_select2_calls_safe()
 
   $ ->
@@ -271,11 +293,9 @@
           else
             value = ""
           crm.search(value, window.controller)
-          $('#filters').prop('disabled', false) # Enable filters panel (if present)
 
         when 'advanced_search'
           $('#advanced_search form input:submit').submit()
-          $('#filters').prop('disabled', true) # Disable filters panel (if present)
 
       return
 
