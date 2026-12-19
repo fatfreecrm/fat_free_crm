@@ -152,5 +152,32 @@ describe ApplicationHelper do
       allow(helper).to receive(:params).and_return(params_with_q("zzz"))
       expect { helper.links_to_export }.not_to raise_error
     end
+
+    it "offers XLS and CSV when the controller has a matching template" do
+      allow(controller).to receive(:controller_path).and_return("tasks")
+      allow(controller).to receive(:action_name).and_return("index")
+      allow(helper).to receive(:params).and_return(params_with_q(nil))
+
+      links = helper.links_to_export
+
+      expect(links).to include("XLS")
+      expect(links).to include("CSV")
+    end
+
+    it "hides XLS when the controller has no template for that format" do
+      allow(controller).to receive(:controller_path).and_return("admin/users")
+      allow(controller).to receive(:action_name).and_return("index")
+      allow(helper).to receive(:params).and_return(params_with_q(nil))
+
+      links = helper.links_to_export
+
+      expect(links).not_to include("XLS")
+      expect(links).to include("CSV")
+    end
+
+    it "treats export formats as unavailable for the show action" do
+      expect(helper.exportable_format?("xls", :show)).to eq(false)
+      expect(helper.exportable_format?("csv", :show)).to eq(false)
+    end
   end
 end
