@@ -75,7 +75,7 @@ class Opportunity < ActiveRecord::Base
   acts_as_taggable_on :tags
   has_paper_trail versions: { class_name: 'Version' }, ignore: [:subscribed_users]
   has_fields
-  exportable
+  exportable extra_columns: { account: 'assigned_to' }
   sortable by: ["name ASC", "amount DESC", "amount*probability DESC", "probability DESC", "closes_on ASC", "created_at DESC", "updated_at DESC"], default: "created_at DESC"
 
   has_ransackable_associations %w[account contacts tags campaign activities emails comments]

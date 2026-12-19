@@ -12,11 +12,25 @@ module FatFreeCRM
     end
 
     module ClassMethods
-      def exportable(_options = {})
+      def exportable(options = {})
+        if options.key?(:extra_columns)
+          @exportable_extra_columns =
+            case options[:extra_columns]
+            when Hash
+              options[:extra_columns].transform_keys(&:to_s).transform_values(&:to_s)
+            else
+              Array(options[:extra_columns]).map(&:to_s)
+            end
+        end
+
         unless included_modules.include?(InstanceMethods)
           include InstanceMethods
           extend SingletonMethods
         end
+      end
+
+      def exportable_extra_columns
+        @exportable_extra_columns || []
       end
     end
 
@@ -38,6 +52,13 @@ module FatFreeCRM
           define_method :completed_by_full_name do
             user = completor
             user ? user.full_name : ''
+          end
+        end
+
+        if base.instance_methods.include?(:account) || base.instance_methods.include?('account')
+          define_method :account_full_name do
+            account = self.account
+            account ? account.name : ''
           end
         end
       end
