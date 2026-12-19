@@ -459,12 +459,21 @@ module ApplicationHelper
     url = url_for(action: :filter)
     onclick = %{
       var query = $('#query').val(),
-          values = [];
+          values = [],
+          data = {};
       $('input[name=&quot;#{h name}[]&quot;]').filter(':checked').each(function () {
         values.push(this.value);
       });
+      if ($('#search .tabs li a[data-search-form=&quot;advanced_search&quot;]').hasClass('active')) {
+        $('#advanced_search form.ransack_search').serializeArray().forEach(function (field) {
+          data[field.name] = field.value;
+        });
+      } else {
+        data.query = query;
+      }
+      data['#{h name}'] = values.join(',');
       $('#loading').show();
-      $.post('#{url}', {#{h name}: values.join(','), query: query}, function () {
+      $.post('#{url}', data, function () {
         $('#loading').hide();
       });
     }.html_safe

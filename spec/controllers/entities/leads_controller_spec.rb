@@ -49,6 +49,20 @@ describe LeadsController do
       expect(assigns[:leads].map(&:status).sort).to eq(%w[contacted new])
     end
 
+    it "should apply the status filter when running an advanced search" do
+      controller.session[:leads_filter] = "new"
+      @leads = [create(:lead, status: "new", user: current_user, first_name: "Alice")]
+
+      # Matches the advanced search condition but is excluded by the status filter.
+      create(:lead, status: "rejected", user: current_user, first_name: "Alice")
+
+      get :index, params: {
+        q: { g: { "0" => { m: "and", c: { "0" => { a: { "0" => { name: "first_name" } }, p: "cont", v: { "0" => { value: "Alice" } } } } } } }
+      }
+
+      expect(assigns[:leads]).to eq(@leads)
+    end
+
     it "should perform lookup using query string" do
       @billy_bones   = create(:lead, user: current_user, first_name: "Billy",   last_name: "Bones")
       @captain_flint = create(:lead, user: current_user, first_name: "Captain", last_name: "Flint")
@@ -997,6 +1011,18 @@ describe LeadsController do
       expect(assigns[:leads]).to eq(@leads)
       expect(response).to be_successful
       expect(response).to render_template("leads/index")
+    end
+
+    it "should keep the advanced search conditions when filtering by status" do
+      @leads = [create(:lead, user: current_user, status: "new", first_name: "Alice")]
+      create(:lead, user: current_user, status: "new", first_name: "Bob")
+
+      post :filter, params: {
+        status: "new",
+        q: { g: { "0" => { m: "and", c: { "0" => { a: { "0" => { name: "first_name" } }, p: "cont", v: { "0" => { value: "Alice" } } } } } } }
+      }, xhr: true
+
+      expect(assigns[:leads]).to eq(@leads)
     end
 
     it "should reset current page to 1" do
