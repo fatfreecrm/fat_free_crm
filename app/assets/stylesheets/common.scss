@@ -793,6 +793,13 @@ ul.tools {
   .tools {
     visibility: visible; } }
 
+// List rows float their badge, tools and avatar. Contain those floats so a
+// taller badge (a wrapped long label) grows its own row instead of spilling
+// into the next row and displacing that row's floats.
+li.highlight {
+  display: flow-root;
+}
+
 
 table.asset_attributes {
   width: 100%;
