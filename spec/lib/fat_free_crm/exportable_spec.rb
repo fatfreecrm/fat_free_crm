@@ -21,6 +21,14 @@ describe FatFreeCRM::Exportable do
       expect(headers).to include("Account")
       expect(headers.index("Account")).to eq(headers.index("Assigned to") + 1)
     end
+
+    it "renders the account name instead of the raw Account object in the opportunities CSV" do
+      opportunity = create(:opportunity, account: create(:account, name: "Acme"))
+      rows = CSV.parse(FatFreeCRM::ExportCSV.from_array([opportunity]))
+      headers = rows.first
+
+      expect(rows.second[headers.index("Account")]).to eq("Acme")
+    end
   end
 
   describe "#account_full_name" do
