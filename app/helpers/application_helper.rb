@@ -427,8 +427,10 @@ module ApplicationHelper
     url_params[:view] = @view unless @view.blank? # tasks
     url_params[:id] = params[:id] unless params[:id].blank?
 
-    exports = %w[xls csv].map do |format|
-      link_to(format.upcase, url_params.merge(format: format), title: I18n.t(:"to_#{format}")) unless action.to_s == "show"
+    exports = %w[xls csv].filter_map do |format|
+      next unless exportable_format?(format, action)
+
+      link_to(format.upcase, url_params.merge(format: format), title: I18n.t(:"to_#{format}"))
     end
 
     feeds = %w[rss atom].map do |format|
@@ -440,6 +442,19 @@ module ApplicationHelper
     end
 
     (exports + feeds + links).compact.join(' | ')
+  end
+
+  # ----------------------------------------------------------------------------
+  # Only offer export formats that can actually be rendered: a registered
+  # renderer (csv) or an existing template for the format (the .xls.builder
+  # files). Pages without one (admin lists, for instance) hide the link
+  # instead of failing with MissingRenderer/MissingTemplate.
+  def exportable_format?(format, action)
+    action = action.presence || controller.action_name
+    return false if action.to_s == "show"
+
+    ActionController::Renderers::RENDERERS.include?(format.to_sym) ||
+      lookup_context.exists?(action, [controller.controller_path, 'application'], false, formats: [format.to_sym])
   end
 
   def user_options
