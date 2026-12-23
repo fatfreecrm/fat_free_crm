@@ -3,12 +3,14 @@
   - @stage.each do |value, key|
     .check_box
       %div{style: "float:right;"}
+        = opportunity_stage_weighted(key)
         = @opportunity_stage_total[key]
       = opportunity_stage_checkbox(key, @opportunity_stage_total[key])
       = label_tag(key, value)
 
   .check_box
     %div{style: "float:right;"}
+      = opportunity_stage_weighted(:other)
       = @opportunity_stage_total[:other]
     = opportunity_stage_checkbox("other", @opportunity_stage_total[:other])
     = label_tag(:other, t(:other))
@@ -17,4 +19,9 @@
     %div{style: "float:right;"}
       %b= @opportunity_stage_total[:all]
     %b #{t :total_opportunities}
+  - if @opportunity_stage_weighted
+    .check_box
+      %div{style: "float:right;"}
+        %b= number_to_currency(@opportunity_stage_weighted[:open], precision: 0)
+      %b #{t :pipeline}
   = hook(:index_opportunity_sidebar_bottom, self)

@@ -50,7 +50,9 @@ class Opportunity < ActiveRecord::Base
   scope :not_lost,    -> { where("opportunities.stage <> 'lost'") }
   scope :pipeline,    -> { where("opportunities.stage IS NULL OR (opportunities.stage != 'won' AND opportunities.stage != 'lost')") }
   scope :unassigned,  -> { where("opportunities.assigned_to IS NULL") }
-  scope :weighted_sort, -> { select('*, amount*probability') }
+  # SQL counterpart of #weighted_amount, scaled by 100 because probability is a whole percentage.
+  WEIGHTED_AMOUNT_SQL = "(COALESCE(opportunities.amount, 0) - COALESCE(opportunities.discount, 0)) * COALESCE(opportunities.probability, 0)"
+  scope :weighted_sort, -> { select("*, #{WEIGHTED_AMOUNT_SQL}") }
 
   # Search by name OR id
   scope :text_search, lambda { |query|

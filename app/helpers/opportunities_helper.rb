@@ -12,6 +12,14 @@ module OpportunitiesHelper
     entity_filter_checkbox(:stage, stage, count)
   end
 
+  # Weighted amount of the opportunities in a stage, shown next to its count in the sidebar.
+  #----------------------------------------------------------------------------
+  def opportunity_stage_weighted(stage)
+    return unless @opportunity_stage_weighted
+
+    content_tag(:span, number_to_currency(@opportunity_stage_weighted[stage], precision: 0), class: "weighted_amount", title: t(:weighted_amount))
+  end
+
   # Opportunity summary for RSS/ATOM feeds.
   #----------------------------------------------------------------------------
   def opportunity_summary(opportunity)

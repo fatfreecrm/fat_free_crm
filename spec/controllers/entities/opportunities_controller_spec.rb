@@ -64,6 +64,17 @@ describe OpportunitiesController do
       expect(session[:opportunities_current_query]).to eq("second")
     end
 
+    it "should sort by the weighted amount that is displayed, discount included" do
+      current_user.pref[:opportunities_sort_by] = Opportunity.sort_by_map["amount*probability"]
+      # Weighted amount is (amount - discount) * probability: a = 200, b = 250, c = 0.
+      a = create(:opportunity, user: current_user, amount: 1000, discount: 600, probability: 50)
+      b = create(:opportunity, user: current_user, amount: 500, discount: nil, probability: 50)
+      c = create(:opportunity, user: current_user, amount: nil, discount: nil, probability: nil)
+
+      get :index
+      expect(assigns[:opportunities].map(&:id)).to eq([b.id, a.id, c.id])
+    end
+
     describe "AJAX pagination" do
       it "should pick up page number from params" do
         @opportunities = [create(:opportunity, user: current_user)]
@@ -127,6 +138,39 @@ describe OpportunitiesController do
         request.env["HTTP_ACCEPT"] = "application/xml"
         get :index
         expect(response.body).to eq("generated XML")
+      end
+    end
+
+    describe "weighted pipeline in the sidebar" do
+      it "should total (amount - discount) * probability by stage and for open opportunities" do
+        # (1000 - 100) * 50% = 450 each, two identical rows must both count.
+        create(:opportunity, user: current_user, stage: "proposal", amount: 1000, discount: 100, probability: 50)
+        create(:opportunity, user: current_user, stage: "proposal", amount: 1000, discount: 100, probability: 50)
+        create(:opportunity, user: current_user, stage: "analysis", amount: 200, discount: nil, probability: 25)
+        create(:opportunity, user: current_user, stage: nil, amount: 100, discount: 0, probability: 10)
+        create(:opportunity, user: current_user, stage: "won", amount: 5000, discount: 0, probability: 100)
+        create(:opportunity, user: current_user, stage: "lost", amount: 3000, discount: 0, probability: 10)
+
+        get :index
+        weighted = assigns[:opportunity_stage_weighted]
+        expect(weighted[:proposal]).to eq(900)
+        expect(weighted[:analysis]).to eq(50)
+        expect(weighted[:other]).to eq(10)
+        expect(weighted[:won]).to eq(5000)
+        expect(weighted[:lost]).to eq(300)
+        expect(weighted[:negotiation]).to eq(0)
+        expect(weighted[:open]).to eq(960)
+      end
+
+      it "should only count opportunities the user can see" do
+        create(:opportunity, user: current_user, stage: "proposal", amount: 1000, discount: 100, probability: 50)
+        create(:opportunity, user: create(:user), access: "Private", stage: "proposal", amount: 9000, discount: 0, probability: 90)
+        create(:opportunity, user: create(:user), access: "Shared", permissions: [Permission.new(user: current_user)],
+                             stage: "proposal", amount: 400, discount: 0, probability: 50)
+
+        get :index
+        expect(assigns[:opportunity_stage_weighted][:proposal]).to eq(650)
+        expect(assigns[:opportunity_stage_weighted][:open]).to eq(650)
       end
     end
   end
