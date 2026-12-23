@@ -99,6 +99,43 @@ describe OpportunityObserver do
     end
   end
 
+  describe "campaign opportunities count" do
+    def count(campaign)
+      campaign.reload.opportunities_count
+    end
+
+    it "moves with an opportunity to another campaign" do
+      create_opportunity
+      opportunity = create_opportunity(stage: "negotiation")
+      expect(count(campaign)).to eq(2)
+
+      update_opportunity(opportunity, campaign_id: other_campaign.id)
+      expect(count(campaign)).to eq(1)
+      expect(count(other_campaign)).to eq(1)
+
+      update_opportunity(opportunity, campaign_id: nil)
+      expect(count(campaign)).to eq(1)
+      expect(count(other_campaign)).to eq(0)
+
+      update_opportunity(opportunity, campaign_id: campaign.id)
+      expect(count(campaign)).to eq(2)
+    end
+
+    it "is adjusted once when an opportunity is attached from another campaign, won and discarded" do
+      opportunity = create_opportunity(stage: "negotiation")
+
+      other_campaign.attach!(Opportunity.find(opportunity.id))
+      expect(count(campaign)).to eq(0)
+      expect(count(other_campaign)).to eq(1)
+
+      update_opportunity(opportunity, stage: "won")
+      expect(count(other_campaign)).to eq(1)
+
+      other_campaign.discard!(Opportunity.find(opportunity.id))
+      expect(count(other_campaign)).to eq(0)
+    end
+  end
+
   describe "probability" do
     it "is set to 0 when a won opportunity is lost" do
       opportunity = create_opportunity
