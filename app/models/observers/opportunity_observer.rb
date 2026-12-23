@@ -21,6 +21,7 @@ class OpportunityObserver < ActiveRecord::Observer
   def after_update(item)
     original = @@opportunities.delete(item.id)
     if original
+      move_campaign_opportunities_count(original, item)
       move_campaign_revenue(original, item)
 
       if original.stage != "won" && item.stage == "won"
@@ -40,6 +41,14 @@ class OpportunityObserver < ActiveRecord::Observer
 
   def log_activity(item, event)
     item.send(item.class.versions_association_name).create(event: event, whodunnit: PaperTrail.request.whodunnit)
+  end
+
+  # The counts for created and deleted opportunities are kept by the Opportunity model.
+  def move_campaign_opportunities_count(original, item)
+    return if original.campaign_id == item.campaign_id
+
+    Campaign.decrement_counter(:opportunities_count, original.campaign_id) if original.campaign_id
+    Campaign.increment_counter(:opportunities_count, item.campaign_id) if item.campaign_id
   end
 
   # What the opportunity adds to the actual revenue of its campaign.
