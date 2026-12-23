@@ -368,14 +368,15 @@
         $(this).toggleClass("selected", $(this).attr('html-data') is name) #the internal controller name, so this can work with i18
 
       @auto_complete controller, null, true
-      $("#auto_complete_query").focus()
+      # Search again right away, so the results match the newly selected tab.
+      $("#auto_complete_query").focus().autocomplete("search")
 
 
     #----------------------------------------------------------------------------
     auto_complete: (controller, related, focus) ->
       $("#auto_complete_query").autocomplete(
         source: (request, response) =>
-          request = {auto_complete_query: request['term'], related: related}
+          request = {term: request['term'], related: related}
           $.get @base_url + "/" + controller + "/auto_complete.json", request, (data) ->
             response $.map(data.results, (value) ->
               label: value.text
