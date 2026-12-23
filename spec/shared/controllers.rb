@@ -68,6 +68,20 @@ shared_examples "attach" do
     expect(flash[:warning]).not_to eq(nil)
     expect(response.body).to eq("window.location.reload();")
   end
+
+  it "should not attach an asset that is not accessible to the current user" do
+    protected_attachment = if @attachment.is_a?(Task)
+                             create(:task, asset: nil)
+                           else
+                             create(@attachment.class.name.underscore.to_sym, user: create(:user), access: "Private")
+                           end
+
+    put :attach, params: { id: @model.id, assets: protected_attachment.class.name.tableize, asset_id: protected_attachment.id }, xhr: true
+    expect(@model.reload.send(protected_attachment.class.name.tableize)).not_to include(protected_attachment)
+    expect(protected_attachment.reload.asset).to eq(nil) if protected_attachment.is_a?(Task)
+    expect(flash[:warning]).not_to eq(nil)
+    expect(response.body).to eq("window.location.reload();")
+  end
 end
 
 shared_examples "discard" do
@@ -93,6 +107,21 @@ shared_examples "discard" do
     @attachment.destroy
 
     post :discard, params: { id: @model.id, attachment: @attachment.class.name, attachment_id: @attachment.id }, xhr: true
+    expect(flash[:warning]).not_to eq(nil)
+    expect(response.body).to eq("window.location.reload();")
+  end
+
+  it "should not discard an asset that is not accessible to the current user" do
+    protected_attachment = if @attachment.is_a?(Task)
+                             create(:task, asset: @model)
+                           else
+                             create(@attachment.class.name.underscore.to_sym, user: create(:user), access: "Private")
+                           end
+    @model.send(protected_attachment.class.name.tableize) << protected_attachment unless protected_attachment.is_a?(Task)
+
+    post :discard, params: { id: @model.id, attachment: protected_attachment.class.name, attachment_id: protected_attachment.id }, xhr: true
+    expect(@model.reload.send(protected_attachment.class.name.tableize)).to include(protected_attachment)
+    expect(protected_attachment.reload.asset).to eq(@model) if protected_attachment.is_a?(Task)
     expect(flash[:warning]).not_to eq(nil)
     expect(response.body).to eq("window.location.reload();")
   end

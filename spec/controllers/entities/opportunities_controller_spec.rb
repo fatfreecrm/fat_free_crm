@@ -850,7 +850,7 @@ describe OpportunitiesController do
     describe "tasks" do
       before do
         @model = create(:opportunity)
-        @attachment = create(:task, asset: nil)
+        @attachment = create(:task, asset: nil, user: current_user)
       end
       it_should_behave_like("attach")
     end
@@ -871,7 +871,7 @@ describe OpportunitiesController do
     describe "tasks" do
       before do
         @model = create(:opportunity)
-        @attachment = create(:task, asset: @model)
+        @attachment = create(:task, asset: @model, user: current_user)
       end
       it_should_behave_like("discard")
     end
@@ -883,6 +883,24 @@ describe OpportunitiesController do
         @model.contacts << @attachment
       end
       it_should_behave_like("discard")
+    end
+  end
+
+  # GET /opportunities/1/contacts                                          AJAX
+  #----------------------------------------------------------------------------
+  describe "responding to GET contacts" do
+    render_views
+
+    before(:each) do
+      @opportunity = create(:opportunity, user: current_user)
+      @opportunity.contacts << create(:contact, user: current_user, first_name: "AccessibleOpportunityContact")
+      @opportunity.contacts << create(:contact, user: create(:user), access: "Private", first_name: "InaccessibleOpportunityContact")
+    end
+
+    it "should only render contacts accessible to the current user" do
+      get :contacts, params: { id: @opportunity.id }, xhr: true
+      expect(response.body).to include("AccessibleOpportunityContact")
+      expect(response.body).not_to include("InaccessibleOpportunityContact")
     end
   end
 
