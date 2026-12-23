@@ -11,7 +11,7 @@ class OpportunityObserver < ActiveRecord::Observer
   @@opportunities = {}
 
   def after_create(item)
-    update_campaign_revenue(item.campaign, item.amount.to_f - item.discount.to_f) if item.campaign && item.stage == "won"
+    update_campaign_revenue(item.campaign, won_revenue(item))
   end
 
   def before_update(item)
@@ -21,16 +21,19 @@ class OpportunityObserver < ActiveRecord::Observer
   def after_update(item)
     original = @@opportunities.delete(item.id)
     if original
-      if original.stage != "won" && item.stage == "won" # :other to :won -- add to total campaign revenue.
-        update_campaign_revenue(item.campaign, item.amount.to_f - item.discount.to_f)
+      move_campaign_revenue(original, item)
+
+      if original.stage != "won" && item.stage == "won"
         item.update_attribute(:probability, 100) # Set probability to 100% if won
         log_activity(item, :won)
-      elsif original.stage == "won" && item.stage != "won" # :won to :other -- subtract from total campaign revenue.
-        update_campaign_revenue(original.campaign, -(original.amount.to_f - original.discount.to_f))
       elsif original.stage != "lost" && item.stage == "lost"
         item.update_attribute(:probability, 0) # Set probability to 0% if lost
       end
     end
+  end
+
+  def after_destroy(item)
+    update_campaign_revenue(item.campaign, -won_revenue(item))
   end
 
   private
@@ -39,8 +42,25 @@ class OpportunityObserver < ActiveRecord::Observer
     item.send(item.class.versions_association_name).create(event: event, whodunnit: PaperTrail.request.whodunnit)
   end
 
+  # What the opportunity adds to the actual revenue of its campaign.
+  def won_revenue(opportunity)
+    opportunity.stage == "won" ? opportunity.amount.to_f - opportunity.discount.to_f : 0
+  end
+
+  # Replace what the original opportunity added to its campaign with what the updated one adds.
+  def move_campaign_revenue(original, item)
+    if original.campaign_id == item.campaign_id
+      update_campaign_revenue(item.campaign, won_revenue(item) - won_revenue(original))
+    else
+      update_campaign_revenue(original.campaign, -won_revenue(original))
+      update_campaign_revenue(item.campaign, won_revenue(item))
+    end
+  end
+
   def update_campaign_revenue(campaign, revenue)
-    campaign&.update_attribute(:revenue, campaign.revenue.to_f + revenue)
+    return if campaign.nil? || revenue.zero?
+
+    campaign.update_attribute(:revenue, campaign.revenue.to_f + revenue)
   end
 
   ActiveSupport.run_load_hooks(:fat_free_crm_opportunity_observer, self)
