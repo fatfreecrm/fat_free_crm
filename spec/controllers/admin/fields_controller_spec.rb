@@ -32,4 +32,24 @@ describe Admin::FieldsController do
       expect(response).to render_template("admin/fields/create")
     end
   end
+
+  describe "subform" do
+    it "renders the subform partial for a non-html request" do
+      get :subform, params: { field: { as: "string", field_group_id: field_group.id } }, xhr: true
+      expect(assigns[:field]).to be_a(CustomField)
+      expect(response).to render_template("admin/fields/_subform")
+    end
+
+    it "falls back to a plain Field when the field type is unknown" do
+      get :subform, params: { field: { as: "not_a_field_type", field_group_id: field_group.id } }, xhr: true
+      expect(assigns[:field].class).to eq(Field)
+      expect(response).to render_template("admin/fields/_subform")
+    end
+
+    it "falls back to a plain Field when the field type is blank" do
+      get :subform, params: { field: { as: "", field_group_id: field_group.id } }, xhr: true
+      expect(assigns[:field].class).to eq(Field)
+      expect(response).to render_template("admin/fields/_subform")
+    end
+  end
 end
