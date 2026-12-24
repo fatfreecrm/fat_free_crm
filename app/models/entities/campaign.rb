@@ -79,9 +79,9 @@ class Campaign < ActiveRecord::Base
     unless send("#{attachment.class.name.downcase}_ids").include?(attachment.id)
       if attachment.is_a?(Task)
         send(attachment.class.name.tableize) << attachment
-      else # Leads, Opportunities
+      else # Leads, Opportunities (OpportunityObserver keeps the count of opportunities)
         attachment.update_attribute(:campaign, self)
-        attachment.send("increment_#{attachment.class.name.tableize}_count")
+        attachment.send(:increment_leads_count) if attachment.is_a?(Lead)
         [attachment]
       end
     end
@@ -92,8 +92,8 @@ class Campaign < ActiveRecord::Base
   def discard!(attachment)
     if attachment.is_a?(Task)
       attachment.update_attribute(:asset, nil)
-    else # Leads, Opportunities
-      attachment.send("decrement_#{attachment.class.name.tableize}_count")
+    else # Leads, Opportunities (OpportunityObserver keeps the count of opportunities)
+      attachment.send(:decrement_leads_count) if attachment.is_a?(Lead)
       attachment.update_attribute(:campaign, nil)
     end
   end
