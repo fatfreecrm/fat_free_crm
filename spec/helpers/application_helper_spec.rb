@@ -180,4 +180,20 @@ describe ApplicationHelper do
       expect(helper.exportable_format?("csv", :show)).to eq(false)
     end
   end
+
+  describe "entity_filter_checkbox" do
+    before do
+      allow(controller).to receive(:controller_name).and_return("leads")
+      allow(helper).to receive(:session).and_return({})
+      helper.request.path_info = "/leads"
+      helper.request.path_parameters = { controller: "leads", action: "index" }
+    end
+
+    it "posts the advanced search criteria when the advanced search tab is active" do
+      html = helper.entity_filter_checkbox(:status, "new", 1)
+
+      expect(html).to include("serializeArray")
+      expect(html).to include("data['status']")
+    end
+  end
 end
