@@ -14,12 +14,12 @@ module CampaignsHelper
 
   #----------------------------------------------------------------------------
   def performance(actual, target)
-    if target.to_i.positive? && actual.to_i.positive?
+    if target.to_i.positive? && actual.to_f.positive?
       if target > actual
-        n = 100 - actual * 100 / target
+        n = (target - actual) * 100.0 / target
         html = content_tag(:span, "(-#{number_to_percentage(n, precision: 1)})", class: "warn")
       else
-        n = actual * 100 / target - 100
+        n = (actual - target) * 100.0 / target
         html = content_tag(:span, "(+#{number_to_percentage(n, precision: 1)})", class: "cool")
       end
     end

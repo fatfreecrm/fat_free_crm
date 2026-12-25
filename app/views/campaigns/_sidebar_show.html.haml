@@ -57,8 +57,7 @@
     -# and opportunities.
     -#---------------------------------------------------------------------------
     %li
-      - if @campaign.opportunities_count.to_i > 0 && @campaign.leads_count.to_i > 0
-        - conversion = @campaign.opportunities_count * 100 / @campaign.leads_count
+      - if (conversion = @campaign.actual_conversion)
         %dt= number_to_percentage(conversion, precision: 1)
         %tt== #{t :conversion}: #{performance(conversion, @campaign.target_conversion)}
       - else
