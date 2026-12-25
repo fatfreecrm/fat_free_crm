@@ -13,4 +13,18 @@ describe CampaignsHelper do
     included_modules = (class << helper; self; end).send :included_modules
     expect(included_modules).to include(CampaignsHelper)
   end
+
+  describe "#performance" do
+    it "keeps the decimal of the difference between whole numbers" do
+      expect(helper.performance(250, 300)).to eq('<span class="warn">(-16.7%)</span>')
+      expect(helper.performance(350, 300)).to eq('<span class="cool">(+16.7%)</span>')
+    end
+
+    it "is empty without a target or an actual value" do
+      expect(helper.performance(3, nil)).to eq("")
+      expect(helper.performance(3, 0)).to eq("")
+      expect(helper.performance(nil, 3)).to eq("")
+      expect(helper.performance(0, 3)).to eq("")
+    end
+  end
 end
