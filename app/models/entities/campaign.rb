@@ -73,6 +73,12 @@ class Campaign < ActiveRecord::Base
     20
   end
 
+  # Opportunities per 100 leads, or nil unless there are both.
+  #----------------------------------------------------------------------------
+  def actual_conversion
+    opportunities_count * 100.0 / leads_count if opportunities_count.to_i.positive? && leads_count.to_i.positive?
+  end
+
   # Attach given attachment to the campaign if it hasn't been attached already.
   #----------------------------------------------------------------------------
   def attach!(attachment)
